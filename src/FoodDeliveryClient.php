@@ -1,4 +1,10 @@
 <?php
+declare(strict_types=1);
+
+namespace hillzacky\libfood;
+
+use InvalidArgumentException;
+use RuntimeException;
 
 class FoodDeliveryClient
 {
@@ -9,14 +15,16 @@ class FoodDeliveryClient
     {
         $this->config = $config;
         $this->tokenFile = $tokenFile;
+
+        $dir = dirname($this->tokenFile);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
     }
 
-    /**
-     * Mengambil Access Token OAuth2 (GrabFood & GoFood) dengan caching otomatis
-     */
     public function getOAuthToken(string $platform, bool $forceRefresh = false): string
     {
-        $cache = file_exists($this->tokenFile) ? json_decode(file_get_contents($this->tokenFile), true) : [];
+        $cache = file_exists($this->tokenFile) ? json_decode((string)file_get_contents($this->tokenFile), true) : [];
 
         if (!$forceRefresh && isset($cache[$platform]) && $cache[$platform]['expires_at'] > (time() + 60)) {
             return $cache[$platform]['access_token'];
@@ -38,35 +46,32 @@ class FoodDeliveryClient
                 'grant_type'    => 'client_credentials',
             ];
         } else {
-            throw new InvalidArgumentException("Platform OAuth tidak didukung: $platform");
+            throw new InvalidArgumentException("Platform OAuth tidak didukung: {$platform}");
         }
 
         $res = $this->httpRequest('POST', $url, ['Content-Type: application/json'], json_encode($payload));
         $data = json_decode($res['body'], true);
 
         if (empty($data['access_token'])) {
-            throw new RuntimeException("Gagal mendapatkan token $platform: " . $res['body']);
+            throw new RuntimeException("Gagal mendapatkan token {$platform}: " . $res['body']);
         }
 
         $cache[$platform] = [
             'access_token' => $data['access_token'],
-            'expires_at'   => time() + ($data['expires_in'] ?? 3600),
+            'expires_at'   => time() + (int)($data['expires_in'] ?? 3600),
         ];
 
         file_put_contents($this->tokenFile, json_encode($cache, JSON_PRETTY_PRINT), LOCK_EX);
         return $data['access_token'];
     }
 
-    /**
-     * Mengirim Request ke API (Otomatis menyisipkan Bearer Token atau HMAC Signature Shopee)
-     */
     public function request(string $platform, string $method, string $path, array $body = []): array
     {
-        $jsonBody = empty($body) ? '' : json_encode($body);
+        $jsonBody = empty($body) ? '' : (string)json_encode($body);
 
         if ($platform === 'shopeefood') {
-            $partnerId  = $this->config['shopeefood']['partner_id'];
-            $partnerKey = $this->config['shopeefood']['partner_key'];
+            $partnerId  = (int)$this->config['shopeefood']['partner_id'];
+            $partnerKey = (string)$this->config['shopeefood']['partner_key'];
             $timestamp  = time();
             $baseString = "{$partnerId}{$path}{$timestamp}";
             $sign       = hash_hmac('sha256', $baseString, $partnerKey);
@@ -112,9 +117,9 @@ class FoodDeliveryClient
         curl_close($ch);
 
         if ($error) {
-            throw new RuntimeException("cURL Error: $error");
+            throw new RuntimeException("cURL Error: {$error}");
         }
 
-        return ['status' => $httpCode, 'body' => $response];
+        return ['status' => $httpCode, 'body' => (string)$response];
     }
 }
