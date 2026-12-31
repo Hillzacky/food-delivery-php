@@ -1,13 +1,34 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../src/autoload.php';
+// Gunakan Composer autoload jika tersedia, atau fallback ke autoloader native
+$composerAutoload = dirname(__DIR__, 3) . '/autoload.php';
+if (file_exists($composerAutoload)) {
+    require_once $composerAutoload;
+} else {
+    require_once __DIR__ . '/../src/autoload.php';
+}
 
 use hillzacky\libfood\EnvLoader;
 
-// Ambil file .env yang berada 1 tingkat di luar folder library (libfood/)
-$externalEnvPath = dirname(__DIR__, 2) . '/.env';
-EnvLoader::load($externalEnvPath);
+// Deteksi lokasi .env otomatis (di root proyek saat via Composer atau 1 level di luar folder manual)
+$possibleEnvPaths = [
+    dirname(__DIR__, 4) . '/.env', // Jika di-install di vendor/hillzacky/libfood/
+    dirname(__DIR__, 2) . '/.env', // Jika diletakkan manual di /project-root/libfood/
+];
+
+$envLoaded = false;
+foreach ($possibleEnvPaths as $envPath) {
+    if (file_exists($envPath)) {
+        EnvLoader::load($envPath);
+        $envLoaded = true;
+        break;
+    }
+}
+
+if (!$envLoaded) {
+    throw new RuntimeException('File .env tidak ditemukan di root proyek.');
+}
 
 return [
     'db' => [
