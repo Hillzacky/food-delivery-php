@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><title>POS Food Delivery Real-Time</title></head>
+<body>
+    <h3>Pesanan Masuk (Real-Time)</h3>
+    <ul id="order-list"></ul>
+
+    <script>
+        const evtSource = new EventSource('sse.php');
+
+        evtSource.addEventListener('new_order', (e) => {
+            const order = JSON.parse(e.data);
+            const li = document.createElement('li');
+            li.textContent = `[${order.platform.toUpperCase()}] Order #${order.external_id} - Status: ${order.status}`;
+            document.getElementById('order-list').prepend(li);
+
+            // Bunyikan alarm notifikasi kasir
+            new Audio('https://google.com').play().catch(() => {});
+        });
+    </script>
+</body>
+</html>
