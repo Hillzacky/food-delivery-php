@@ -1,56 +1,49 @@
 <?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../src/autoload.php';
+
+use hillzacky\libfood\EnvLoader;
+
+// Ambil file .env yang berada 1 tingkat di luar folder library (libfood/)
+$externalEnvPath = dirname(__DIR__, 2) . '/.env';
+EnvLoader::load($externalEnvPath);
 
 return [
     'db' => [
-        'dsn'  => 'mysql:host=127.0.0.1;dbname=pos_delivery;charset=utf8mb4',
-        'user' => 'root',
-        'pass' => '',
+        'dsn'  => EnvLoader::get('DB_DSN', 'mysql:host=127.0.0.1;dbname=pos_delivery;charset=utf8mb4'),
+        'user' => EnvLoader::get('DB_USER', 'root'),
+        'pass' => EnvLoader::get('DB_PASS', ''),
     ],
-
-    // Pengaturan Fitur Operasional POS
     'features' => [
-        // 1. Otomatis terima pesanan masuk jika toko tidak dalam mode Panic Close
-        'auto_accept_order' => true,
-
-        // 2. Otomatis nonaktifkan menu di platform saat stok POS = 0
-        'auto_out_of_stock' => true,
-
-        // 3. Konfigurasi Cetak Struk Dapur Otomatis (ESC/POS Network Printer)
-        'auto_print' => [
-            'enabled' => false,
-            'printer_ip' => '192.168.1.200',
-            'printer_port' => 9100,
-        ],
-
-        // 4. Persentase markup harga per channel untuk menutup komisi aplikasi
+        'auto_accept_order' => (bool)EnvLoader::get('FEATURE_AUTO_ACCEPT', true),
+        'auto_out_of_stock' => (bool)EnvLoader::get('FEATURE_AUTO_OOS', true),
         'channel_markup_percent' => [
-            'grabfood'   => 20, // +20%
-            'gofood'     => 20, // +20%
-            'shopeefood' => 18, // +18%
+            'grabfood'   => (float)EnvLoader::get('MARKUP_GRABFOOD', 20),
+            'gofood'     => (float)EnvLoader::get('MARKUP_GOFOOD', 20),
+            'shopeefood' => (float)EnvLoader::get('MARKUP_SHOPEEFOOD', 18),
         ],
     ],
-
-    // Kredensial API Platform
     'grabfood' => [
-        'env'            => 'sandbox',
-        'base_url'       => 'https://grab.com',
-        'oauth_url'      => 'https://grab.com',
-        'merchant_id'    => 'YOUR_GRAB_MERCHANT_ID',
-        'client_id'      => 'YOUR_GRAB_CLIENT_ID',
-        'client_secret'  => 'YOUR_GRAB_CLIENT_SECRET',
-        'webhook_secret' => 'YOUR_GRAB_WEBHOOK_SECRET',
+        'env'            => EnvLoader::get('GRAB_ENV', 'sandbox'),
+        'base_url'       => EnvLoader::get('GRAB_BASE_URL'),
+        'oauth_url'      => EnvLoader::get('GRAB_OAUTH_URL'),
+        'merchant_id'    => EnvLoader::get('GRAB_MERCHANT_ID'),
+        'client_id'      => EnvLoader::get('GRAB_CLIENT_ID'),
+        'client_secret'  => EnvLoader::get('GRAB_CLIENT_SECRET'),
+        'webhook_secret' => EnvLoader::get('GRAB_WEBHOOK_SECRET'),
     ],
     'gofood' => [
-        'base_url'       => 'https://gobiz.co.id',
-        'outlet_id'      => 'YOUR_GOFOOD_OUTLET_ID',
-        'client_id'      => 'YOUR_GOFOOD_CLIENT_ID',
-        'client_secret'  => 'YOUR_GOFOOD_CLIENT_SECRET',
-        'webhook_secret' => 'YOUR_GOFOOD_WEBHOOK_SECRET',
+        'base_url'       => EnvLoader::get('GOFOOD_BASE_URL'),
+        'outlet_id'      => EnvLoader::get('GOFOOD_OUTLET_ID'),
+        'client_id'      => EnvLoader::get('GOFOOD_CLIENT_ID'),
+        'client_secret'  => EnvLoader::get('GOFOOD_CLIENT_SECRET'),
+        'webhook_secret' => EnvLoader::get('GOFOOD_WEBHOOK_SECRET'),
     ],
     'shopeefood' => [
-        'base_url'    => 'https://shopeemobile.com',
-        'shop_id'     => 987654,
-        'partner_id'  => 123456,
-        'partner_key' => 'YOUR_SHOPEE_PARTNER_KEY',
+        'base_url'    => EnvLoader::get('SHOPEE_BASE_URL'),
+        'shop_id'     => (int)EnvLoader::get('SHOPEE_SHOP_ID', 0),
+        'partner_id'  => (int)EnvLoader::get('SHOPEE_PARTNER_ID', 0),
+        'partner_key' => EnvLoader::get('SHOPEE_PARTNER_KEY'),
     ],
 ];
