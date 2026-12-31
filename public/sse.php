@@ -1,39 +1,49 @@
 <?php
-header('Content-Type: text/event-stream');
-header('Cache-Control: no-cache');
-header('Connection: keep-alive');
-header('X-Accel-Buffering: no'); // Penting jika memakai Nginx
+declare(strict_types=1);
 
-// Matikan output buffering PHP
+header('Content-Type: text/event-stream; charset=utf-8');
+header('Cache-Control: no-cache, no-store, must-revalidate');
+header('Connection: keep-alive');
+header('X-Accel-Buffering: no');
+
 while (ob_get_level() > 0) {
     ob_end_flush();
 }
 set_time_limit(0);
+ignore_user_abort(true);
 
 $config = require __DIR__ . '/../config/config.php';
-$pdo = new PDO($config['db']['dsn'], $config['db']['user'], $config['db']['pass']);
+$pdo = new PDO($config['db']['dsn'], $config['db']['user'], $config['db']['pass'], [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+]);
 
 $lastId = (int)($_SERVER['HTTP_LAST_EVENT_ID'] ?? $_GET['last_id'] ?? 0);
+
+$stmt = $pdo->prepare("
+    SELECT id, platform, external_id, short_order_no, customer_name, total_amount, items_json, status, created_at 
+    FROM orders 
+    WHERE id > :last_id 
+    ORDER BY id ASC 
+    LIMIT 20
+");
 
 while (true) {
     if (connection_aborted()) {
         break;
     }
 
-    $stmt = $pdo->prepare("SELECT id, platform, external_id, raw_payload, status, created_at FROM orders WHERE id > ? ORDER BY id ASC LIMIT 20");
-    $stmt->execute([$lastId]);
-    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt->execute([':last_id' => $lastId]);
+    $orders = $stmt->fetchAll();
 
     foreach ($orders as $order) {
         $lastId = (int)$order['id'];
         echo "id: {$lastId}\n";
         echo "event: new_order\n";
-        echo "data: " . json_encode($order) . "\n\n";
+        echo "data: " . json_encode($order, JSON_UNESCAPED_UNICODE) . "\n\n";
     }
 
-    // Kirim heartbeat tiap siklus agar koneksi tidak diputus proxy/browser
-    echo ": ping\n\n";
+    echo ": ping " . time() . "\n\n";
     flush();
-
-    sleep(1); // Cek database setiap 1 detik
+    sleep(1);
 }
