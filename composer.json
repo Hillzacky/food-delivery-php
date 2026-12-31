@@ -1,0 +1,32 @@
+{
+    "name": "hillzacky/libfood",
+    "description": "PHP Native multi-platform food delivery integration (GoFood, GrabFood, ShopeeFood) with Webhook, Payload Normalizer, SSE, and Cron Outbox Worker.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "gofood",
+        "grabfood",
+        "shopeefood",
+        "food-delivery",
+        "webhook",
+        "sse",
+        "pos"
+    ],
+    "authors": [
+        {
+            "name": "hillzacky"
+        }
+    ],
+    "require": {
+        "php": "^8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-pdo": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "hillzacky\\libfood\\": "src/"
+        }
+    },
+    "minimum-stability": "stable"
+}
