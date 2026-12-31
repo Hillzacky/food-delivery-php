@@ -1,14 +1,18 @@
 <?php
 declare(strict_types=1);
 
-// 1. Muat konfigurasi (otomatis memuat autoloader & membaca .env di /project-root/.env)
-$config = require __DIR__ . '/libfood/config/config.php';
+require __DIR__ . '/vendor/autoload.php';
 
 use hillzacky\libfood\FoodDeliveryClient;
 use hillzacky\libfood\PayloadNormalizer;
 
-// 2. Inisialisasi Client API
+// Muat konfigurasi dari vendor (otomatis membaca .env di root proyek Anda)
+$config = require __DIR__ . '/vendor/hillzacky/libfood/config/config.php';
+
 $client = new FoodDeliveryClient($config);
+$hargaGrab = PayloadNormalizer::calculateChannelPrice(30000, 'grabfood', $config);
+
+echo "Harga GrabFood: Rp " . number_format($hargaGrab, 0, ',', '.') . "\n";
 
 // Contoh A: Menghitung harga jual channel berdasarkan markup di .env
 $hargaDasar = 30000;
